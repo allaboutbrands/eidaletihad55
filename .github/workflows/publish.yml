@@ -10,6 +10,9 @@ permissions:
 concurrency:
   group: pages
   cancel-in-progress: true
+env:
+  SITE_ZIP: https://d2ol7oe51mr4n9.cloudfront.net/user_39soFYbACMuJWAReSj1kKGeL7oo/9bc59b76-4c37-40b0-a32f-a6260e27e657.zip
+  SITE_SHA256: e0fe2043df063b6deebe50bf112d957cf14324c53027cc872a965cdb13ca388f
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -17,17 +20,12 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Publish the newest upload as index.html and og.png
+      - name: Fetch the game bundle (hearts version)
         run: |
-          mkdir -p _site
-          f=$(git log --name-only --pretty=format: -- '*.html' | grep -v '^$' | while read p; do [ -f "$p" ] && echo "$p" && break; done)
-          i=$(git log --name-only --pretty=format: -- '*.png' | grep -v '^$' | while read p; do [ -f "$p" ] && echo "$p" && break; done)
-          echo "game: $f  preview: $i"
-          cp "$f" _site/index.html
-          [ -n "$i" ] && cp "$i" _site/og.png || true
+          curl -fsSL "$SITE_ZIP" -o site.zip
+          echo "$SITE_SHA256  site.zip" | sha256sum -c -
+          mkdir -p _site && unzip -o site.zip -d _site
+          ls -la _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
